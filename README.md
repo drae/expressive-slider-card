@@ -153,7 +153,9 @@ group:
   min_lights: 2        # only in rooms with more than one light
 ```
 
-The slider acts only while at least one dimmable light is on. In `scale` mode the card remembers the original spread, so lights pushed to 100% get their differences back when you drag down again. Members that only switch on and off are left out.
+The handle, band and label come from the dimmable lights that are on. In `scale` mode the card remembers the original spread, so lights pushed to 100% get their differences back when you drag down again.
+
+Members that only switch on and off are never dimmed. While they are the only lights on, the card shows 100% and only a drag to 0 does anything. A drag to 0 always turns them off along with the dimmers, so it switches the whole group off.
 
 Raise `stagger` for lights that drop commands sent close together. Insteon, for example, needs about 1000 ms.
 

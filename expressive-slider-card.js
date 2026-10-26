@@ -64,8 +64,9 @@
  *     area: living_room        # take the members from this area instead of the entity's entity_id list
  *     min_lights: 0            # hide the card while there are fewer dimmable members than this
  *     min_on: 0                # hide the card while fewer dimmable members than this are on
- *                              # Acts only while a dimmable light is on. Scaling remembers the spread, so lights
- *                              # pinned at 100% get their differences back. On/off-only members are left out.
+ *                              # Scaling remembers the spread, so lights pinned at 100% get their differences back.
+ *                              # On/off-only members are left out of the handle and band. With only they on the card
+ *                              # shows 100% and only a drag to 0 acts; 0 always turns them off too.
  *   styles:                    # one block per element
  *     card:
  *       background: transparent  # transparent = no background, border or shadow (for stacking)
@@ -103,7 +104,7 @@
  * snaps to 0 or 100%. A cover only sends when the slider is released.
  */
 
-const VERSION = "1.4.2";
+const VERSION = "1.5.0";
 const FALLBACK_RGB = [255, 196, 140]; // warm white, for a light that reports no colour
 const SKY_RGB = [143, 195, 230]; // cover fill
 const VIOLET_RGB = [179, 157, 219]; // media player (volume) fill
@@ -510,17 +511,25 @@ class ExpressiveSliderCard extends HTMLElement {
     return ids;
   }
 
-  // Dimmable members and their levels; sent levels stand in until the lights report back.
-  _groupLevels() {
+  // Members and their levels; sent levels stand in until the lights report back.
+  _groupAll() {
     const ls = this._members(this._stateObj).map((id) => ({ id, s: this._hass?.states[id] }))
-      .filter(({ s }) => s && s.state !== "unavailable" && !onOffOnly(s));
+      .filter(({ s }) => s && s.state !== "unavailable");
     const pend = this._gPending;
     if (pend && (Date.now() > pend.until ||
         ls.every(({ id, s }) => !pend.levels.has(id) || Math.abs(DOMAINS.light.read(s) - pend.levels.get(id)) <= 1))) {
       this._gPending = null;
     }
     const levels = this._gPending?.levels;
-    return ls.map(({ id, s }) => ({ id, b: levels?.has(id) ? levels.get(id) : DOMAINS.light.read(s) }));
+    return ls.map(({ id, s }) => ({ id, dim: !onOffOnly(s), b: levels?.has(id) ? levels.get(id) : DOMAINS.light.read(s) }));
+  }
+
+  _groupLevels() {
+    return this._groupAll().filter((l) => l.dim);
+  }
+
+  _onOffLit() {
+    return this._groupAll().filter((l) => !l.dim && l.b > 0);
   }
 
   _groupMetric(bs, exact = false) {
@@ -530,18 +539,20 @@ class ExpressiveSliderCard extends HTMLElement {
     return exact ? m : Math.round(m);
   }
 
-  // Each light's level if the group were released at v; null while no dimmable light is on.
+  // Each light's level if the group were released at v; null when that changes nothing.
   _groupPlan(v) {
     const g = this._group;
     const ls = this._groupLevels();
     const lit = ls.filter((l) => l.b > 0);
-    if (!lit.length) return null;
+    const onOff = v <= 0 ? this._onOffLit() : [];
+    if (!lit.length && !onOff.length) return null;
     const targets = g.targets === "all" ? ls : lit;
     const level = (x) => clamp(Math.round(x), 1, 100);
     const plan = new Map(ls.map((l) => [l.id, l.b]));
     let ideal = null;
     if (v <= 0) {
       targets.forEach((l) => plan.set(l.id, 0));
+      onOff.forEach((l) => plan.set(l.id, 0));
     } else if (g.mode === "set") {
       targets.forEach((l) => plan.set(l.id, v));
     } else {
@@ -569,7 +580,7 @@ class ExpressiveSliderCard extends HTMLElement {
   _sendGroup(v) {
     const r = this._groupPlan(v);
     if (!r) return this._render();
-    const cur = new Map(this._groupLevels().map((l) => [l.id, l.b]));
+    const cur = new Map(this._groupAll().map((l) => [l.id, l.b]));
     this._spread = r.ideal ? new Map([...r.ideal].map(([id, ideal]) => [id, { ideal, sent: r.plan.get(id) }])) : null;
     const changes = [...r.plan].filter(([id, b]) => cur.get(id) !== b);
     const gap = Number(this._group.stagger) || 0;
@@ -619,7 +630,7 @@ class ExpressiveSliderCard extends HTMLElement {
   }
 
   _groupText(v, sp) {
-    if (!sp.lit) return this._stateObj?.state === "on" ? "On" : "Off"; // only on/off lights are on
+    if (!sp.lit) return v > 0 ? "100%" : "Off"; // only on/off lights are on
     if (!sp.mixed) return `${sp.hi}%`;
     if (this._group.label === "mixed") return "Mixed";
     if (this._group.label === "value") return `${v}%`;
@@ -847,7 +858,12 @@ class ExpressiveSliderCard extends HTMLElement {
   _handleValue() {
     const s = this._stateObj;
     if (!s) return 0;
-    if (this._group) return this._groupMetric(this._groupLevels().map((l) => l.b));
+    if (this._group) {
+      const all = this._groupAll();
+      const dims = all.filter((l) => l.dim).map((l) => l.b);
+      // With only on/off lights on, the group shows full.
+      return dims.some((b) => b > 0) || !all.some((l) => l.b > 0) ? this._groupMetric(dims) : 100;
+    }
     const pos = this._domain.read(s);
     if (!this._cover) return pos;
     const at = this._target != null && this._cover.moving_handle !== "actual" ? this._target : this._simPos() ?? pos;
@@ -981,7 +997,7 @@ class ExpressiveSliderCard extends HTMLElement {
     const sp = this._group ? this._renderSpread(plan ? [...plan.values()] : this._groupLevels().map((l) => l.b)) : null;
     this._valEl.textContent = this._unavailable ? "Unavailable" : this._cover ? this._coverText(v) : sp ? this._groupText(v, sp)
       : off ? "Off" : `${this._fmt(v)}${this._unit}`;
-    this._valEl.classList.toggle("off", this._unavailable || (sp ? !sp.lit && this._stateObj?.state !== "on" : !this._cover && !!off));
+    this._valEl.classList.toggle("off", this._unavailable || (sp ? !sp.lit && v <= 0 : !this._cover && !!off));
     this._bubble.textContent = this._fmt(v);
     this._bubble.classList.toggle("show",
       this._config.bubble === "always" || (this._config.bubble === "drag" && !!this._dragging));
@@ -1072,7 +1088,7 @@ class ExpressiveSliderCard extends HTMLElement {
     if (!this._press) return;
     if (!this._dragging) {
       if (Math.abs(e.clientX - this._press.x) < DRAG_THRESHOLD_PX) return;
-      if (this._group && !this._groupLevels().some((l) => l.b > 0)) return;
+      if (this._group && !this._groupAll().some((l) => l.b > 0)) return;
       clearTimeout(this._holdTimer);
       this._dragging = true;
       this._track.classList.add("dragging");

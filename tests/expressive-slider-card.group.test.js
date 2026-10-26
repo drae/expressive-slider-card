@@ -91,27 +91,45 @@ const settle = (el, sent) => {
   ok(sentSince(n0)["light.a"] === 90, "a light changed elsewhere scales from its real level: " + JSON.stringify(sentSince(n0)));
   settle(g, sentSince(n0));
 
-  // only on/off lights on: the slider does nothing
+  // only on/off lights on: full, and only a drag to 0 acts
   reset(0, 0, 0, 0, true);
   g.hass = hass();
-  ok(val(g) === "On" && q(g, ".track").style.getPropertyValue("--es-p") === "0", "only on/off lights on: reads On, handle at 0: " + val(g));
+  ok(val(g) === "100%" && q(g, ".track").style.getPropertyValue("--es-p") === "1" && !q(g, ".val").classList.contains("off"),
+    "only on/off lights on: reads 100%, handle full: " + val(g));
   n0 = calls.length;
-  await drag(g, 10, 150);
+  await drag(g, 190, 100);
   await sleep(300);
   ptr(g, "pointerdown", 120); ptr(g, "pointerup", 120);
   await sleep(300);
-  ok(calls.length === n0, "no light on: drag and tap do nothing");
+  ok(calls.length === n0, "only on/off lights on: drag and tap above 0 do nothing");
+  ok(q(g, ".track").style.getPropertyValue("--es-p") === "1", "handle back at 100% after the drag");
+  await press(g, 190, 0);
+  ok(val(g) === "Off", "dragging to 0 previews Off: " + val(g));
+  ptr(g, "pointerup", 0);
+  await sleep(300);
+  ok(JSON.stringify(calls.slice(n0).map((c) => [c[1], c[2].entity_id])) === JSON.stringify([["turn_off", "light.e"]]), "drag to 0 turns the on/off lights off");
+  ok(val(g) === "Off" && q(g, ".track").style.getPropertyValue("--es-p") === "0", "stays Off while the light reports back: " + val(g));
   reset(0, 0, 0, 0, false);
   g.hass = hass();
   ok(val(g) === "Off" && q(g, ".val").classList.contains("off"), "all off reads Off");
+  n0 = calls.length;
+  await drag(g, 10, 150);
+  await sleep(300);
+  ok(calls.length === n0, "nothing on: drag does nothing");
 
-  // drag to 0 turns off the lights that are on
+  // a dimmer on: the handle follows the dimmers only
+  reset(30, 0, 0, 0, true);
+  g.hass = hass();
+  ok(val(g) === "30%" && q(g, ".track").style.getPropertyValue("--es-p") === "0.3", "dimmer + on/off: handle and label from the dimmer: " + val(g));
+
+  // drag to 0 turns off every light that is on, on/off ones included
   reset(80, 30, 0);
   g.hass = hass();
   n0 = calls.length;
   await drag(g, 100, 0);
   await sleep(300);
-  ok(JSON.stringify(calls.slice(n0).map((c) => [c[1], c[2].entity_id])) === JSON.stringify([["turn_off", "light.a"], ["turn_off", "light.b"]]), "drag to 0 turns off the lit lights");
+  ok(JSON.stringify(calls.slice(n0).map((c) => [c[1], c[2].entity_id])) ===
+    JSON.stringify([["turn_off", "light.a"], ["turn_off", "light.b"], ["turn_off", "light.e"]]), "drag to 0 turns off the lit lights, on/off included");
 
   // options
   reset(80, 30, 0);
