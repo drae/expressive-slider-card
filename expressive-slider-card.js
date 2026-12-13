@@ -105,7 +105,7 @@
  * snaps to 0 or 100%. A cover only sends when the slider is released.
  */
 
-const VERSION = "2.0.0";
+const VERSION = "2.0.1";
 const FALLBACK_RGB = [255, 196, 140]; // warm white, for a light that reports no colour
 const SKY_RGB = [143, 195, 230]; // cover fill
 const VIOLET_RGB = [179, 157, 219]; // media player (volume) fill
@@ -337,7 +337,7 @@ const CSS_TEXT = `
   .with-pip:not(.outside) .track [data-slot="track-left"] { left: calc(var(--hw) + var(--gap) + var(--pip) + 14px); }
   .track [data-slot="track-center"] { left: 50%; transform: translate(-50%, -50%); }
   .track [data-slot="track-right"] { right: 10px; }
-  .track .chip { padding: 4px 10px; border-radius: 999px; color: var(--es-chip-color, var(--primary-text-color));
+  .track .chip { padding: 4px 8px; border-radius: 999px; color: var(--es-chip-color, var(--primary-text-color));
                  background: var(--es-chip-bg, color-mix(in srgb, var(--card-background-color, #1c1c1e) 60%, transparent)); }
   .bubble { position: absolute; z-index: 3; bottom: calc(100% + 10px);
             width: var(--es-bubble-diameter, 40px); height: var(--es-bubble-diameter, 40px); border-radius: 50%;
@@ -353,7 +353,7 @@ const CSS_TEXT = `
   .cv { display: inline-flex; align-items: center; gap: 8px; }
   .cv:empty { display: none; }
   .moving { font-size: 12px; color: var(--secondary-text-color); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .stopbtn { border: 0; padding: 0; width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; cursor: pointer;
+  .stopbtn { border: 0; padding: 0; width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; cursor: pointer;
              background: ${TILE}; color: var(--primary-text-color); }
   .stopbtn i { display: block; width: 8px; height: 8px; border-radius: 2px; background: currentColor; }
   .val.menuable { text-decoration: underline dotted color-mix(in srgb, var(--primary-text-color) 40%, transparent); text-underline-offset: 3px; }
@@ -366,18 +366,18 @@ const CSS_TEXT = `
   .range { position: absolute; z-index: 1; top: 50%; height: 6px; margin-top: -3px; border-radius: 3px; pointer-events: none;
            left: calc(var(--es-lo) * (100% - var(--hw))); width: calc((var(--es-hi) - var(--es-lo)) * (100% - var(--hw)));
            background: var(--primary-text-color); opacity: .22; }
-  .chips { display: grid; grid-template-columns: repeat(var(--n, 5), 1fr); gap: 4px; margin-top: 8px; }
-  .chips button { border: 0; height: 28px; border-radius: 14px; cursor: pointer; font: 500 12px var(--ha-font-family-body, inherit);
+  .chips { display: grid; grid-template-columns: repeat(var(--n, 5), 1fr); gap: 8px; margin-top: 8px; }
+  .chips button { border: 0; height: 32px; border-radius: 16px; cursor: pointer; font: 500 12px var(--ha-font-family-body, inherit);
                   background: ${TILE}; color: var(--secondary-text-color); }
   .chips button.on { background: color-mix(in srgb, var(--es-active) 85%, #000); color: var(--es-on-active); }
-  .menu { position: absolute; z-index: 10; right: 16px; top: 36px; min-width: 150px; padding: 6px; border-radius: 16px; display: grid; gap: 2px;
+  .menu { position: absolute; z-index: 10; right: 16px; top: 40px; min-width: 152px; padding: 8px; border-radius: 16px; display: grid; gap: 0;
           background: ${TILE}; box-shadow: 0 8px 24px rgba(0, 0, 0, .5); }
-  ha-card.transparent .menu { right: 0; top: 28px; }
-  .menu button { border: 0; background: none; color: var(--primary-text-color); text-align: left; padding: 8px 10px; border-radius: 10px; cursor: pointer;
+  ha-card.transparent .menu { right: 0; top: 32px; }
+  .menu button { border: 0; background: none; color: var(--primary-text-color); text-align: left; padding: 8px 16px; border-radius: 8px; cursor: pointer;
                  display: flex; justify-content: space-between; gap: 12px; font: 500 13px var(--ha-font-family-body, inherit); }
   .menu button:hover, .menu button.cur { background: var(--card-background-color, #3a3b3d); }
   .menu button span { color: var(--secondary-text-color); font-variant-numeric: tabular-nums; }
-  .menu hr { border: 0; height: 1px; margin: 4px 6px; background: var(--card-background-color, #3a3b3d); }
+  .menu hr { border: 0; height: 1px; margin: 4px 8px; background: var(--card-background-color, #3a3b3d); }
   .batt { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap;
           color: var(--secondary-text-color); cursor: pointer; }
   .batt svg { flex-shrink: 0; }
