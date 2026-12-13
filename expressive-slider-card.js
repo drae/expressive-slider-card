@@ -105,7 +105,7 @@
  * snaps to 0 or 100%. A cover only sends when the slider is released.
  */
 
-const VERSION = "2.1.0";
+const VERSION = "2.2.0";
 const FALLBACK_RGB = [255, 196, 140]; // warm white, for a light that reports no colour
 const SKY_RGB = [143, 195, 230]; // cover fill
 const VIOLET_RGB = [179, 157, 219]; // media player (volume) fill
@@ -281,7 +281,7 @@ const CSS_TEXT = `
   .head-r { grid-column: 3; justify-self: end; }
   .name { min-width: 0; font-weight: 400; font-size: var(--es-name-size, 14px); color: var(--primary-text-color); cursor: pointer;
           white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .val { font-size: var(--es-value-size, 12px); font-weight: 600; color: var(--primary-text-color); cursor: pointer;
+  .val { font-size: var(--es-value-size, 14px); font-weight: 400; color: var(--primary-text-color); cursor: pointer;
          font-variant-numeric: tabular-nums; }
   .val.off { color: ${SECONDARY}; }
   .track { --hw: var(--es-handle-width, 4px); --gap: var(--es-gap, 6px); --r: var(--es-radius, 16px); --ir: var(--es-inner-radius, 6px);
@@ -332,7 +332,7 @@ const CSS_TEXT = `
           font-size: var(--es-info-size, 12px); font-variant-numeric: tabular-nums; color: var(--es-chip-color, ${SECONDARY}); }
   .chip ha-icon { --mdc-icon-size: 14px; }
   /* In the header a flex chip takes its baseline from the icon, so lay it out inline. */
-  .head .chip { display: inline-block; font-size: var(--es-value-size, 12px); }
+  .head .chip { display: inline-block; font-size: var(--es-value-size, 14px); }
   .head .chip ha-icon { vertical-align: -2px; margin-right: 3px; }
   .track .info { position: absolute; top: 50%; transform: translateY(-50%); }
   .track [data-slot="track-left"] { left: 10px; }
