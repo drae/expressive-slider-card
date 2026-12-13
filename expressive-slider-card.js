@@ -105,7 +105,7 @@
  * snaps to 0 or 100%. A cover only sends when the slider is released.
  */
 
-const VERSION = "2.0.1";
+const VERSION = "2.1.0";
 const FALLBACK_RGB = [255, 196, 140]; // warm white, for a light that reports no colour
 const SKY_RGB = [143, 195, 230]; // cover fill
 const VIOLET_RGB = [179, 157, 219]; // media player (volume) fill
@@ -261,6 +261,8 @@ const parseStyles = (styles) => {
 const ALIGNS = ["left", "center", "right"];
 
 // The empty part of the track uses Bubble Card's button background, so it matches Bubble rows.
+// Secondary text (values when off, readings, chips): 70% of the text colour, not the darker theme grey.
+const SECONDARY = "color-mix(in srgb, var(--primary-text-color) 70%, transparent)";
 const TILE = "var(--es-tile, var(--bubble-main-background-color, var(--background-color-2, var(--secondary-background-color, #2a2b2f))))";
 
 const CSS_TEXT = `
@@ -279,9 +281,9 @@ const CSS_TEXT = `
   .head-r { grid-column: 3; justify-self: end; }
   .name { min-width: 0; font-weight: 400; font-size: var(--es-name-size, 14px); color: var(--primary-text-color); cursor: pointer;
           white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .val { font-size: var(--es-value-size, 14px); font-weight: 600; color: var(--primary-text-color); cursor: pointer;
+  .val { font-size: var(--es-value-size, 12px); font-weight: 600; color: var(--primary-text-color); cursor: pointer;
          font-variant-numeric: tabular-nums; }
-  .val.off { color: var(--secondary-text-color); }
+  .val.off { color: ${SECONDARY}; }
   .track { --hw: var(--es-handle-width, 4px); --gap: var(--es-gap, 6px); --r: var(--es-radius, 16px); --ir: var(--es-inner-radius, 6px);
            --pc: clamp(0, var(--es-p), 1); /* the settle overshoots slightly; keep the shape inside the track */
            position: relative; height: var(--es-height, 56px);
@@ -327,10 +329,10 @@ const CSS_TEXT = `
   .info { display: flex; gap: 6px; }
   .info:empty { display: none; }
   .chip { display: inline-flex; align-items: center; gap: 3px; cursor: pointer; white-space: nowrap;
-          font-size: var(--es-info-size, 12px); font-variant-numeric: tabular-nums; color: var(--es-chip-color, var(--secondary-text-color)); }
+          font-size: var(--es-info-size, 12px); font-variant-numeric: tabular-nums; color: var(--es-chip-color, ${SECONDARY}); }
   .chip ha-icon { --mdc-icon-size: 14px; }
   /* In the header a flex chip takes its baseline from the icon, so lay it out inline. */
-  .head .chip { display: inline-block; font-size: var(--es-value-size, 13px); }
+  .head .chip { display: inline-block; font-size: var(--es-value-size, 12px); }
   .head .chip ha-icon { vertical-align: -2px; margin-right: 3px; }
   .track .info { position: absolute; top: 50%; transform: translateY(-50%); }
   .track [data-slot="track-left"] { left: 10px; }
@@ -352,7 +354,7 @@ const CSS_TEXT = `
   .cover .head-l, .cover .head-r { align-items: center; }
   .cv { display: inline-flex; align-items: center; gap: 8px; }
   .cv:empty { display: none; }
-  .moving { font-size: 12px; color: var(--secondary-text-color); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .moving { font-size: 12px; color: ${SECONDARY}; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .stopbtn { border: 0; padding: 0; width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; cursor: pointer;
              background: ${TILE}; color: var(--primary-text-color); }
   .stopbtn i { display: block; width: 8px; height: 8px; border-radius: 2px; background: currentColor; }
@@ -368,18 +370,18 @@ const CSS_TEXT = `
            background: var(--primary-text-color); opacity: .22; }
   .chips { display: grid; grid-template-columns: repeat(var(--n, 5), 1fr); gap: 8px; margin-top: 8px; }
   .chips button { border: 0; height: 32px; border-radius: 16px; cursor: pointer; font: 500 12px var(--ha-font-family-body, inherit);
-                  background: ${TILE}; color: var(--secondary-text-color); }
+                  background: ${TILE}; color: ${SECONDARY}; }
   .chips button.on { background: color-mix(in srgb, var(--es-active) 85%, #000); color: var(--es-on-active); }
   .menu { position: absolute; z-index: 10; right: 16px; top: 40px; min-width: 152px; padding: 8px; border-radius: 16px; display: grid; gap: 0;
           background: ${TILE}; box-shadow: 0 8px 24px rgba(0, 0, 0, .5); }
   ha-card.transparent .menu { right: 0; top: 32px; }
   .menu button { border: 0; background: none; color: var(--primary-text-color); text-align: left; padding: 8px 16px; border-radius: 8px; cursor: pointer;
-                 display: flex; justify-content: space-between; gap: 12px; font: 500 13px var(--ha-font-family-body, inherit); }
+                 display: flex; justify-content: space-between; gap: 12px; font: 500 14px var(--ha-font-family-body, inherit); }
   .menu button:hover, .menu button.cur { background: var(--card-background-color, #3a3b3d); }
-  .menu button span { color: var(--secondary-text-color); font-variant-numeric: tabular-nums; }
+  .menu button span { color: ${SECONDARY}; font-variant-numeric: tabular-nums; }
   .menu hr { border: 0; height: 1px; margin: 4px 8px; background: var(--card-background-color, #3a3b3d); }
   .batt { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap;
-          color: var(--secondary-text-color); cursor: pointer; }
+          color: ${SECONDARY}; cursor: pointer; }
   .batt svg { flex-shrink: 0; }
   .batt.low { color: var(--es-alert, rgb(255, 60, 10)); }
   .batt.low svg { animation: es-blink 1.2s ease-in-out infinite; }
