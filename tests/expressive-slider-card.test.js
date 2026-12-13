@@ -49,7 +49,6 @@ ok(t.style.getPropertyValue("--es-glow-edge") === "55%" && t.style.getPropertyVa
   ok(q(tp, "ha-card").classList.contains("transparent") && !/background/.test(user(tp)) && /ha-card \{ padding: 2px; \}/.test(user(tp)), "card background transparent = transparent mode, other card CSS kept");
   const bgc = mk({ entity: "light.a", styles: { card: { background: "red" } } });
   ok(!q(bgc, "ha-card").classList.contains("transparent") && /ha-card \{ background: red; \}/.test(user(bgc)), "other card background is plain CSS");
-  ok(!q(mk({ entity: "light.a", transparent: true }), "ha-card").classList.contains("transparent"), "top-level transparent is ignored");
   const col = mk({ entity: "light.a", styles: { track: { color: "#102030", height: 40, radius: 20 } } });
   ok(q(col, ".track").style.getPropertyValue("--es-active") === "rgb(16,32,48)", "track color sets the slider colour");
   ok(/:host \{ --es-height: 40px; --es-radius: 20px; \}/.test(user(col)) && !/color/.test(user(col)), "track height/radius as variables, color not CSS: " + user(col));
@@ -134,19 +133,13 @@ w.requestAnimationFrame(() => {
   a.remove();
   ok(true, "disconnect without error");
 });
-{ // look: row and separator presets; styles: still win
+{ // the row look is the default; a card background makes a tile; separator draws the divider
   const user = (el) => el.shadowRoot.querySelector("#user").textContent;
-  const row = mk({ entity: "light.a", look: "row" });
-  ok(q(row, "ha-card").classList.contains("transparent"), "look row = transparent card");
-  ok(/\.name \{ font-size: 14px; font-weight: 400; \}/.test(user(row)) && /\.val \{ color: var\(--primary-text-color\); font-size: 14px; \}/.test(user(row)) && /\.bubble \{ font-size: 14px; \}/.test(user(row)), "look row text sizes: " + user(row));
-  ok(!/border-bottom/.test(user(row)), "no separator unless asked");
-  const sep = mk({ entity: "light.a", look: "row", separator: true });
-  ok(/ha-card \{ border-bottom: 2px solid .*!important; border-radius: 0 !important; margin-bottom: 8px; padding-bottom: 16px !important; \}/.test(user(sep)), "separator line under the card: " + user(sep));
-  const over = mk({ entity: "light.a", look: "row", styles: { name: { weight: 600 }, glow: false } });
-  ok(/\.name \{ font-size: 14px; font-weight: 600; \}/.test(user(over)), "styles override the row preset per property");
-  ok(q(over, ".track").style.getPropertyValue("--es-glow-a") === "", "styles glow false still works with look row");
-  const raw = mk({ entity: "light.a", look: "row", styles: ".name { color: red; }" });
-  ok(q(raw, "ha-card").classList.contains("transparent") && /\.name \{ color: red; \}/.test(user(raw)), "raw CSS styles added after the row preset");
   const plain = mk({ entity: "light.a" });
-  ok(!q(plain, "ha-card").classList.contains("transparent") && user(plain) === "", "default look unchanged");
+  ok(q(plain, "ha-card").classList.contains("transparent") && user(plain) === "", "default = row look, no user CSS");
+  ok(!q(plain, "ha-card").classList.contains("separator"), "no separator unless asked");
+  ok(q(mk({ entity: "light.a", separator: true }), "ha-card").classList.contains("separator"), "separator class");
+  const tile = mk({ entity: "light.a", styles: { card: { background: "var(--card-background-color)" } } });
+  ok(!q(tile, "ha-card").classList.contains("transparent") && /ha-card \{ background: var\(--card-background-color\); \}/.test(user(tile)), "a card background makes a tile");
+  ok(q(mk({ entity: "light.a", styles: ".name { color: red; }" }), "ha-card").classList.contains("transparent"), "raw CSS keeps the row look");
 }

@@ -67,12 +67,10 @@
  *                              # Scaling remembers the spread, so lights pinned at 100% get their differences back.
  *                              # On/off-only members are left out of the handle and band. With only they on the card
  *                              # shows 100% and only a drag to 0 acts; 0 always turns them off too.
- *   look: row                  # row: the stacked-row look used in room blocks (transparent card, 14px text);
- *                              # styles: still override it. Default: a standalone tile
  *   separator: false           # true: a divider line under the card, e.g. an "All lights" row above its lights
  *   styles:                    # one block per element
  *     card:
- *       background: transparent  # transparent = no background, border or shadow (for stacking)
+ *       background: "#222"     # the card has no background, border or shadow (a row for stacking) unless this is set
  *     name:
  *       size: 13               # bare numbers become px
  *       weight: 500
@@ -107,7 +105,7 @@
  * snaps to 0 or 100%. A cover only sends when the slider is released.
  */
 
-const VERSION = "1.6.0";
+const VERSION = "2.0.0";
 const FALLBACK_RGB = [255, 196, 140]; // warm white, for a light that reports no colour
 const SKY_RGB = [143, 195, 230]; // cover fill
 const VIOLET_RGB = [179, 157, 219]; // media player (volume) fill
@@ -224,33 +222,9 @@ const toDecls = (props, vars = {}) =>
 
 const css = (decls) => decls.map(([p, v]) => `${p}: ${v};`).join(" ");
 
-// Presets for `look: row` and `separator: true`; the card's own `styles:` win.
-const ROW_STYLES = {
-  card: { background: "transparent" },
-  name: { size: 14, weight: 400 },
-  value: { color: "var(--primary-text-color)", size: 14 },
-  bubble: { size: 14 },
-};
-const SEPARATOR_STYLES = {
-  // !important: ha-card.transparent sets border and padding with a stronger selector.
-  card: { "border-bottom": "2px solid color-mix(in srgb, var(--primary-text-color) 10%, transparent) !important",
-    "border-radius": "0 !important", "margin-bottom": 8, "padding-bottom": "16px !important" },
-};
-
-const mergeStyles = (...layers) => {
-  const out = {};
-  for (const layer of layers) {
-    if (!layer || typeof layer !== "object") continue;
-    for (const [el, props] of Object.entries(layer)) {
-      out[el] = props === false ? false : { ...flat(out[el]), ...flat(props) };
-    }
-  }
-  return out;
-};
-
 // `styles:` as CSS, plus the settings the card reads itself.
 const parseStyles = (styles) => {
-  const out = { css: "", transparent: false, color: undefined, pipBg: undefined, glow: undefined };
+  const out = { css: "", transparent: true, color: undefined, pipBg: undefined, glow: undefined };
   if (!styles) return out;
   if (typeof styles === "string") return { ...out, css: styles };
   const rules = [];
@@ -262,9 +236,9 @@ const parseStyles = (styles) => {
     }
     if (!STYLE_TARGETS[el]) continue;
     const { ...block } = flat(props);
-    if (el === "card" && ["transparent", "none"].includes(block.background)) {
-      out.transparent = true;
-      delete block.background;
+    if (el === "card" && "background" in block) {
+      out.transparent = ["transparent", "none"].includes(block.background);
+      if (out.transparent) delete block.background;
     }
     if (el === "track" && "color" in block) {
       out.color = block.color;
@@ -293,6 +267,8 @@ const CSS_TEXT = `
   :host { display: block; }
   ha-card { position: relative; padding: 12px 16px 16px; overflow: visible; --pip: var(--es-pip-size, 40px); }
   ha-card.transparent { background: none; border: none; box-shadow: none; padding: 4px 0 8px; }
+  ha-card.separator { border-bottom: 2px solid color-mix(in srgb, var(--primary-text-color) 10%, transparent);
+                      border-radius: 0; margin-bottom: 8px; padding-bottom: 16px; }
   [hidden] { display: none !important; }
   .head { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 10px;
           align-items: baseline; margin-bottom: 8px; }
@@ -301,9 +277,9 @@ const CSS_TEXT = `
   .head-l { grid-column: 1; }
   .head > [data-slot="header-center"] { grid-column: 2; }
   .head-r { grid-column: 3; justify-self: end; }
-  .name { min-width: 0; font-weight: 600; font-size: var(--es-name-size, 15px); color: var(--primary-text-color); cursor: pointer;
+  .name { min-width: 0; font-weight: 400; font-size: var(--es-name-size, 14px); color: var(--primary-text-color); cursor: pointer;
           white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .val { font-size: var(--es-value-size, 18px); font-weight: 600; color: var(--primary-text-color); cursor: pointer;
+  .val { font-size: var(--es-value-size, 14px); font-weight: 600; color: var(--primary-text-color); cursor: pointer;
          font-variant-numeric: tabular-nums; }
   .val.off { color: var(--secondary-text-color); }
   .track { --hw: var(--es-handle-width, 4px); --gap: var(--es-gap, 6px); --r: var(--es-radius, 16px); --ir: var(--es-inner-radius, 6px);
@@ -476,13 +452,7 @@ class ExpressiveSliderCard extends HTMLElement {
     if (JSON.stringify(group) !== JSON.stringify(this._group)) this._spread = this._gPending = null;
     this._group = group;
     this._clearTarget();
-    const preset = mergeStyles(config.look === "row" ? ROW_STYLES : null, config.separator ? SEPARATOR_STYLES : null);
-    if (typeof config.styles === "string") {
-      this._style = parseStyles(preset);
-      this._style.css += `\n${config.styles}`;
-    } else {
-      this._style = parseStyles(mergeStyles(preset, config.styles));
-    }
+    this._style = parseStyles(config.styles);
     // Lights glow by default; other domains when glow: true or a styles: glow: block is set.
     const g = this._style.glow;
     const glow = domain === "light" || config.glow !== undefined || g !== undefined;
@@ -773,6 +743,7 @@ class ExpressiveSliderCard extends HTMLElement {
   _applyConfig() {
     const cfg = this._config;
     this._card.classList.toggle("transparent", this._style.transparent);
+    this._card.classList.toggle("separator", !!this._config.separator);
     this._userStyle.textContent = this._style.css;
     const g = this._glow;
     setVar(this._track, "--es-glow-gap", g && px(g.gap));

@@ -59,7 +59,6 @@ name: Sofa
 | `battery_low` | `20` | Below this %, the chip turns the alert colour and its icon blinks. |
 | `cover` | | Cover options, see [Covers](#covers). |
 | `group` | | Light group options, see [Light groups](#light-groups). |
-| `look` | tile | `row`: the look for rows stacked in a block. The card has no background, and the name, value and bubble are 14px with the name at weight 400. `styles` still override it. |
 | `separator` | `false` | `true` draws a divider line under the card, e.g. under an "All lights" row above its lights. |
 | `styles` | | Appearance, see [Styles](#styles). |
 | `tap_action` | `toggle` | Tapping the name, the value or the icon. A tap on the slider sets the value. |
@@ -168,7 +167,7 @@ Every part of the card's appearance is set under `styles`, with one block per el
 ```yaml
 styles:
   card:
-    background: transparent  # transparent: no background, border or shadow (for stacking); anything else is a CSS background
+    background: "var(--card-background-color)"  # makes a standalone tile; by default the card is a row with no background, border or shadow
   name:
     size: 13                 # bare numbers become px
     weight: 500
