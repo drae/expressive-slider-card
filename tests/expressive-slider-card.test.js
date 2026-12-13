@@ -134,3 +134,19 @@ w.requestAnimationFrame(() => {
   a.remove();
   ok(true, "disconnect without error");
 });
+{ // look: row and separator presets; styles: still win
+  const user = (el) => el.shadowRoot.querySelector("#user").textContent;
+  const row = mk({ entity: "light.a", look: "row" });
+  ok(q(row, "ha-card").classList.contains("transparent"), "look row = transparent card");
+  ok(/\.name \{ font-size: 14px; font-weight: 400; \}/.test(user(row)) && /\.val \{ color: var\(--primary-text-color\); font-size: 14px; \}/.test(user(row)) && /\.bubble \{ font-size: 14px; \}/.test(user(row)), "look row text sizes: " + user(row));
+  ok(!/border-bottom/.test(user(row)), "no separator unless asked");
+  const sep = mk({ entity: "light.a", look: "row", separator: true });
+  ok(/ha-card \{ border-bottom: 2px solid .*!important; border-radius: 0 !important; margin-bottom: 8px; padding-bottom: 16px !important; \}/.test(user(sep)), "separator line under the card: " + user(sep));
+  const over = mk({ entity: "light.a", look: "row", styles: { name: { weight: 600 }, glow: false } });
+  ok(/\.name \{ font-size: 14px; font-weight: 600; \}/.test(user(over)), "styles override the row preset per property");
+  ok(q(over, ".track").style.getPropertyValue("--es-glow-a") === "", "styles glow false still works with look row");
+  const raw = mk({ entity: "light.a", look: "row", styles: ".name { color: red; }" });
+  ok(q(raw, "ha-card").classList.contains("transparent") && /\.name \{ color: red; \}/.test(user(raw)), "raw CSS styles added after the row preset");
+  const plain = mk({ entity: "light.a" });
+  ok(!q(plain, "ha-card").classList.contains("transparent") && user(plain) === "", "default look unchanged");
+}

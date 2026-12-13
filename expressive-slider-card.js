@@ -67,6 +67,9 @@
  *                              # Scaling remembers the spread, so lights pinned at 100% get their differences back.
  *                              # On/off-only members are left out of the handle and band. With only they on the card
  *                              # shows 100% and only a drag to 0 acts; 0 always turns them off too.
+ *   look: row                  # row: the stacked-row look used in room blocks (transparent card, 14px text);
+ *                              # styles: still override it. Default: a standalone tile
+ *   separator: false           # true: a divider line under the card, e.g. an "All lights" row above its lights
  *   styles:                    # one block per element
  *     card:
  *       background: transparent  # transparent = no background, border or shadow (for stacking)
@@ -104,7 +107,7 @@
  * snaps to 0 or 100%. A cover only sends when the slider is released.
  */
 
-const VERSION = "1.5.0";
+const VERSION = "1.6.0";
 const FALLBACK_RGB = [255, 196, 140]; // warm white, for a light that reports no colour
 const SKY_RGB = [143, 195, 230]; // cover fill
 const VIOLET_RGB = [179, 157, 219]; // media player (volume) fill
@@ -220,6 +223,30 @@ const toDecls = (props, vars = {}) =>
   });
 
 const css = (decls) => decls.map(([p, v]) => `${p}: ${v};`).join(" ");
+
+// Presets for `look: row` and `separator: true`; the card's own `styles:` win.
+const ROW_STYLES = {
+  card: { background: "transparent" },
+  name: { size: 14, weight: 400 },
+  value: { color: "var(--primary-text-color)", size: 14 },
+  bubble: { size: 14 },
+};
+const SEPARATOR_STYLES = {
+  // !important: ha-card.transparent sets border and padding with a stronger selector.
+  card: { "border-bottom": "2px solid color-mix(in srgb, var(--primary-text-color) 10%, transparent) !important",
+    "border-radius": "0 !important", "margin-bottom": 8, "padding-bottom": "16px !important" },
+};
+
+const mergeStyles = (...layers) => {
+  const out = {};
+  for (const layer of layers) {
+    if (!layer || typeof layer !== "object") continue;
+    for (const [el, props] of Object.entries(layer)) {
+      out[el] = props === false ? false : { ...flat(out[el]), ...flat(props) };
+    }
+  }
+  return out;
+};
 
 // `styles:` as CSS, plus the settings the card reads itself.
 const parseStyles = (styles) => {
@@ -449,7 +476,13 @@ class ExpressiveSliderCard extends HTMLElement {
     if (JSON.stringify(group) !== JSON.stringify(this._group)) this._spread = this._gPending = null;
     this._group = group;
     this._clearTarget();
-    this._style = parseStyles(config.styles);
+    const preset = mergeStyles(config.look === "row" ? ROW_STYLES : null, config.separator ? SEPARATOR_STYLES : null);
+    if (typeof config.styles === "string") {
+      this._style = parseStyles(preset);
+      this._style.css += `\n${config.styles}`;
+    } else {
+      this._style = parseStyles(mergeStyles(preset, config.styles));
+    }
     // Lights glow by default; other domains when glow: true or a styles: glow: block is set.
     const g = this._style.glow;
     const glow = domain === "light" || config.glow !== undefined || g !== undefined;
