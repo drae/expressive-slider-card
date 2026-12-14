@@ -105,8 +105,8 @@
  * snaps to 0 or 100%. A cover only sends when the slider is released.
  */
 
-const VERSION = "2.2.0";
-const FALLBACK_RGB = [255, 196, 140]; // warm white, for a light that reports no colour
+const VERSION = "2.2.1";
+const FALLBACK_RGB = [228, 174, 126]; // warm white, for a light that reports no colour (the room cards use the same)
 const SKY_RGB = [143, 195, 230]; // cover fill
 const VIOLET_RGB = [179, 157, 219]; // media player (volume) fill
 const THROTTLE_MS = 300;
