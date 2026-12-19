@@ -1,6 +1,6 @@
 # Expressive Slider Card
 
-A Material 3 "Expressive"-style slider card for Home Assistant. The track is split, with a gap either side of a thin handle. The fill takes its colour from the entity. Without one, lights default to warm white, covers to sky blue and media players to violet. A value bubble pops up above the handle while you drag.
+A Material 3 "Expressive"-style slider card for Home Assistant. The track is split, with a gap either side of a thin handle. The fill takes its colour from the entity. Without one, lights default to warm white, or to the theme variable `--expressive-light` when it is set (for example `expressive-light: "rgb(228, 174, 126)"`). Covers default to sky blue and media players to violet. A value bubble pops up above the handle while you drag.
 
 It is a single plain JavaScript file with no dependencies.
 
@@ -142,7 +142,9 @@ group:
   min_on: 0       # hide the card while fewer dimmable members than this are on
 ```
 
-With `area`, the members are the lights in that Home Assistant area: a light's own area, or its device's when it has none. Hidden and config entities are left out, and so is the card's own entity. A light added to the area joins without a config change, and the fill blends the colours of the lights that are on. Use it for groups that don't list their members, such as Zigbee2MQTT groups; the card's entity is still what `more-info` and `toggle` act on.
+With `area`, the members are the lights in that Home Assistant area: a light's own area, or its device's when it has none. Hidden and config entities are left out, and so is the card's own entity. A light added to the area joins without a config change. Use it for groups that don't list their members, such as Zigbee2MQTT groups; the card's entity is still what `more-info` and `toggle` act on.
+
+In group mode the fill is the mean colour of the member lights that are on, weighted by brightness, so dimming one light moves the colour towards the others. A light that reports no colour (a plain dimmer or an on/off light) counts as the default light colour above. The group entity's own colour is used only when the card can't find any members.
 
 ```yaml
 type: custom:expressive-slider-card

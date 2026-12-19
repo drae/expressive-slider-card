@@ -49,7 +49,7 @@ const settle = (el, sent) => {
   ok(val(g) === "20%–100%", "label is the min–max range: " + val(g));
   ok(!q(g, ".range").hidden && q(g, ".range").style.getPropertyValue("--es-lo") === "0.2" && q(g, ".range").style.getPropertyValue("--es-hi") === "1", "band from 20% to 100%");
   ok(qa(g, ".tick").length === 0, "no dots by default");
-  ok(q(g, ".track").style.getPropertyValue("--es-active") === "rgb(255,180,107)", "fill = the group's blended colour");
+  ok(q(g, ".track").style.getPropertyValue("--es-active") === "rgb(228,174,126)", "fill = blend of the lit members, colourless ones warm white, not the group's own colour: " + q(g, ".track").style.getPropertyValue("--es-active"));
 
   // drag preview: band and label show where the lights would go, nothing sent yet
   let n0 = calls.length;
@@ -195,7 +195,34 @@ const settle = (el, sent) => {
   const ar = mka({ entity: "light.room", group: { area: "lounge" }, double_tap_action: "none" });
   rect(ar);
   ok(val(ar) === "20%–60%", "area members: entity or device area, hidden and own entity left out: " + val(ar));
-  ok(q(ar, ".track").style.getPropertyValue("--es-active") === "rgb(255,150,50)", "area fill = blend of the lit members: " + q(ar, ".track").style.getPropertyValue("--es-active"));
+  ok(q(ar, ".track").style.getPropertyValue("--es-active") === "rgb(240,174,103)", "area fill = brightness-weighted blend of the lit members, the on/off light warm white: " + q(ar, ".track").style.getPropertyValue("--es-active"));
+  // a lit light with no colour counts as warm white; the Zigbee group's stale colour is never used
+  states["light.a"] = lt(0); states["light.b"] = lt(0); states["light.c"] = lt(100); states["light.e"] = onoff(false);
+  ar.hass = ahass();
+  ok(q(ar, ".track").style.getPropertyValue("--es-active") === "rgb(228,174,126)", "colourless lit light = warm white, not the group colour: " + q(ar, ".track").style.getPropertyValue("--es-active"));
+  // dimming one light moves the blend towards the others
+  states["light.a"] = lt(100, { rgb_color: [255, 0, 0] }); states["light.c"] = lt(0); states["light.b"] = lt(100, { rgb_color: [0, 0, 255] });
+  ar.hass = ahass();
+  ok(q(ar, ".track").style.getPropertyValue("--es-active") === "rgb(128,0,128)", "equal brightness: plain mean: " + q(ar, ".track").style.getPropertyValue("--es-active"));
+  states["light.b"] = lt(25, { rgb_color: [0, 0, 255] });
+  ar.hass = ahass();
+  ok(q(ar, ".track").style.getPropertyValue("--es-active") === "rgb(204,0,51)", "dimmed blue light weighs less: " + q(ar, ".track").style.getPropertyValue("--es-active"));
+  // the theme's --expressive-light replaces warm white for lights with no colour
+  states["light.a"] = lt(0); states["light.b"] = lt(0); states["light.c"] = lt(100);
+  ar.style.setProperty("--expressive-light", "rgb(10, 20, 30)");
+  ar.hass = ahass();
+  ok(q(ar, ".track").style.getPropertyValue("--es-active") === "rgb(10,20,30)", "--expressive-light sets the no-colour default: " + q(ar, ".track").style.getPropertyValue("--es-active"));
+  const single = w.document.createElement("expressive-slider-card");
+  single.style.setProperty("--expressive-light", "#102030");
+  single.setConfig({ entity: "light.c" }); single.hass = ahass(); w.document.body.append(single);
+  ok(q(single, ".track").style.getPropertyValue("--es-active") === "rgb(16,32,48)", "--expressive-light on a single colourless light: " + q(single, ".track").style.getPropertyValue("--es-active"));
+  ar.style.removeProperty("--expressive-light");
+  reset(60, 20, 0, 80);
+  states["light.a"].attributes.rgb_color = [255, 200, 100];
+  states["light.b"].attributes.rgb_color = [255, 100, 0];
+  states["light.room"] = { state: "on", attributes: { rgb_color: [1, 2, 3] } };
+  states["light.f"] = lt(90);
+  ar.hass = ahass();
   n0 = calls.length;
   await drag(ar, 80, 120);
   await sleep(400);

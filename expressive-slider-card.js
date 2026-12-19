@@ -105,8 +105,8 @@
  * snaps to 0 or 100%. A cover only sends when the slider is released.
  */
 
-const VERSION = "2.2.1";
-const FALLBACK_RGB = [228, 174, 126]; // warm white, for a light that reports no colour (the room cards use the same)
+const VERSION = "2.3.0";
+const FALLBACK_RGB = [228, 174, 126]; // a light that reports no colour, unless the theme sets --expressive-light (the room cards read the same)
 const SKY_RGB = [143, 195, 230]; // cover fill
 const VIOLET_RGB = [179, 157, 219]; // media player (volume) fill
 const THROTTLE_MS = 300;
@@ -189,7 +189,7 @@ const parseColor = (c) => {
     const h = hex[1].length === 3 ? [...hex[1]].map((x) => x + x).join("") : hex[1];
     return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
   }
-  const rgb = c.match(/^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/i);
+  const rgb = c.trim().match(/^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/i);
   return rgb ? rgb.slice(1, 4).map(Number) : null;
 };
 
@@ -803,8 +803,8 @@ class ExpressiveSliderCard extends HTMLElement {
     const s = this._stateObj;
     // A cover is never "off": closed is just position 0.
     const on = !!s && (this._cover ? !["unavailable", "unknown"].includes(s.state) : !OFF_STATES.has(s.state));
-    const rgb = parseColor(this._style.color) ?? (on ? (this._group?.area ? this._blend() : s.attributes.rgb_color) : null) ??
-      DEFAULT_RGB.get(this._domain) ?? null;
+    const rgb = parseColor(this._style.color) ?? (on ? (this._group ? this._blend() ?? s.attributes.rgb_color : s.attributes.rgb_color) : null) ??
+      (this._domain === DOMAINS.light ? this._noColour() : DEFAULT_RGB.get(this._domain)) ?? null;
     const active = rgb ? `rgb(${rgb.join(",")})` : "var(--state-icon-active-color, var(--primary-color))";
     const pb = this._style.pipBg;
     return {
@@ -816,11 +816,19 @@ class ExpressiveSliderCard extends HTMLElement {
     };
   }
 
-  // The mean colour of the members that are on.
+  // The colour for a light that reports none: the theme's --expressive-light, else warm white.
+  _noColour() {
+    return parseColor(getComputedStyle(this).getPropertyValue("--expressive-light")) ?? FALLBACK_RGB;
+  }
+
+  // The brightness-weighted mean colour of the members that are on; a light with no colour counts as warm white.
   _blend() {
-    const cs = this._members(this._stateObj).map((id) => this._hass?.states[id])
-      .filter((x) => x?.state === "on" && Array.isArray(x.attributes.rgb_color)).map((x) => x.attributes.rgb_color);
-    return cs.length ? [0, 1, 2].map((i) => Math.round(cs.reduce((a, c) => a + c[i], 0) / cs.length)) : null;
+    const ls = this._members(this._stateObj).map((id) => this._hass?.states[id]).filter((x) => x?.state === "on");
+    if (!ls.length) return null;
+    const none = this._noColour();
+    const wc = ls.map((x) => [Array.isArray(x.attributes.rgb_color) ? x.attributes.rgb_color : none, x.attributes.brightness ?? 255]);
+    const sum = wc.reduce((a, [, wt]) => a + wt, 0) || 1;
+    return [0, 1, 2].map((i) => Math.round(wc.reduce((a, [c, wt]) => a + c[i] * wt, 0) / sum));
   }
 
   // Full render after a state change.
