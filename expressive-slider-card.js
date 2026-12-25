@@ -15,6 +15,8 @@
  *   step: 1
  *   min: 0                     # optional range limits, e.g. max: 25 for a TV that never goes louder;
  *   max: 100                   # the default is the entity's own range. Not used on covers or light groups.
+ *   percent: true              # number / input_number: show the value as a % of the entity's own maximum; it is
+ *                              # still set in the entity's units. A range that goes below 0 shows a sign (+7%)
  *   icon: mdi:sofa             # optional; defaults to the entity's own icon; false hides it
  *   icon_position: track       # track (a round pip inside the start of the slider) | outside (left of the slider)
  *   glow: false                # the soft light round the fill; on by default for lights only
@@ -105,7 +107,7 @@
  * snaps to 0 or 100%. A cover only sends when the slider is released.
  */
 
-const VERSION = "2.3.0";
+const VERSION = "2.4.0";
 const FALLBACK_RGB = [228, 174, 126]; // a light that reports no colour, unless the theme sets --expressive-light (the room cards read the same)
 const SKY_RGB = [143, 195, 230]; // cover fill
 const VIOLET_RGB = [179, 157, 219]; // media player (volume) fill
@@ -843,7 +845,9 @@ class ExpressiveSliderCard extends HTMLElement {
     const s = this._stateObj;
     this._unavailable = !s || s.state === "unavailable";
     this._r = s ? this._range() : { min: 0, max: 100, step: 1 };
-    this._unit = this._domain.range ? s?.attributes.unit_of_measurement ?? "" : "%";
+    // What 100% stands for: the entity's own maximum, whatever part of its range the slider covers.
+    this._full = this._config.percent && this._domain.range ? Number(s?.attributes.max) || 0 : 0;
+    this._unit = this._domain.range && !this._full ? s?.attributes.unit_of_measurement ?? "" : "%";
     const c = (this._c = this._colors());
 
     this._card.style.opacity = this._unavailable ? 0.5 : "";
@@ -1013,6 +1017,8 @@ class ExpressiveSliderCard extends HTMLElement {
       : off ? "Off" : `${this._fmt(v)}${this._unit}`;
     this._valEl.classList.toggle("off", this._unavailable || (sp ? !sp.lit && v <= 0 : !this._cover && !!off));
     this._bubble.textContent = this._fmt(v);
+    if (this._full) t.setAttribute("aria-valuetext", this._valEl.textContent);
+    else t.removeAttribute("aria-valuetext");
     this._bubble.classList.toggle("show",
       this._config.bubble === "always" || (this._config.bubble === "drag" && !!this._dragging));
     this._syncStop();
@@ -1072,6 +1078,10 @@ class ExpressiveSliderCard extends HTMLElement {
   }
 
   _fmt(v) {
+    if (this._full) {
+      const pct = Math.round((v / this._full) * 100);
+      return `${pct > 0 && this._stateObj.attributes.min < 0 ? "+" : ""}${pct}`;
+    }
     const dp = (String(this._r.step).split(".")[1] ?? "").length;
     return Number(v).toFixed(dp);
   }

@@ -50,6 +50,7 @@ name: Sofa
 | `live` | `false` | `true` sends updates while dragging (throttled to 300 ms). |
 | `step` | `1` | The value step. |
 | `min` / `max` | entity range | Limit the slider's range, e.g. `max: 25` for a TV whose volume never goes higher. Not used on covers or light groups. |
+| `percent` | `false` | `true` shows a `number` or `input_number` as a percentage of its own maximum: 15 on a 0 to 30 volume reads 50%. The value is still set in the entity's own units. If the entity can go below 0, the sign is shown: 2 on -30 to 30 reads +7%. |
 | `glow` | lights only | `true` or `false`: the soft light round the fill. Set its look under `styles.glow`. |
 | `info` | none | Extra readings, see [Info chips](#info-chips). |
 | `info_position` | `track` | The default `position` for info chips. |

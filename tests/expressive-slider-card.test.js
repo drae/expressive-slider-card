@@ -143,3 +143,23 @@ w.requestAnimationFrame(() => {
   ok(!q(tile, "ha-card").classList.contains("transparent") && /ha-card \{ background: var\(--card-background-color\); \}/.test(user(tile)), "a card background makes a tile");
   ok(q(mk({ entity: "light.a", styles: ".name { color: red; }" }), "ha-card").classList.contains("transparent"), "raw CSS keeps the row look");
 }
+{ // percent: shown as a share of the entity's own maximum, set in its own units
+  const num = (state, min, max, unit) => ({ state: String(state), attributes: { min, max, step: 1, ...(unit && { unit_of_measurement: unit }) } });
+  Object.assign(states, { "number.ring": num(15, 0, 30), "number.voice": num(2, -30, 30, "steps"), "number.bass": num(3, -6, 6, "dB") });
+  const val = (el) => q(el, ".val").textContent;
+  const drag = (el, x) => {
+    const tr = q(el, ".track");
+    tr.getBoundingClientRect = () => ({ left: 0, width: 200, top: 0, height: 56 });
+    for (const [type, cx] of [["pointerdown", 10], ["pointermove", x], ["pointerup", x]]) {
+      tr.dispatchEvent(Object.assign(new w.Event(type, { bubbles: true }), { clientX: cx, button: 0, pointerId: 1 }));
+    }
+    return calls.at(-1)[2].value;
+  };
+  const ring = mk({ entity: "number.ring", percent: true });
+  ok(val(ring) === "50%" && q(ring, ".track").getAttribute("aria-valuetext") === "50%", "percent: 15 of 30 reads 50%: " + val(ring));
+  ok(drag(ring, 60) === 9 && val(ring) === "30%" && q(ring, ".bubble").textContent === "30", "percent: a drag to 30% sets 9");
+  const voice = mk({ entity: "number.voice", percent: true, min: -10, max: 10 });
+  ok(val(voice) === "+7%" && Number(q(voice, ".track").style.getPropertyValue("--es-p")) === 0.6, "percent: 2 of ±30 reads +7% on a ±10 slider: " + val(voice));
+  ok(drag(voice, 0) === -10 && val(voice) === "-33%", "percent: the low end sets -10: " + val(voice));
+  ok(val(mk({ entity: "number.bass" })) === "3dB" && !q(mk({ entity: "number.bass" }), ".track").hasAttribute("aria-valuetext"), "without percent the entity's unit stays");
+}
